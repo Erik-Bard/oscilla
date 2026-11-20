@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
+import { formatTotal } from "../../src/utils/tracklist.ts";
 import {
-  formatTotal,
   fromPlaylist,
   popularTracks,
-} from "../../src/utils/tracklist.ts";
+} from "../../src/providers/spotify/mapping.ts";
 
 const track = (uri: string, extra = {}) => ({
   uri,

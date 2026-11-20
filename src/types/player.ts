@@ -11,3 +11,9 @@ export type NowPlaying = {
   positionMs: number;
   reportedAt: number;
 };
+
+export type PlaybackEvents = {
+  nowPlaying: (nowPlaying: NowPlaying | null) => void;
+  shuffle: (on: boolean) => void;
+  error: (message: string | null) => void;
+};

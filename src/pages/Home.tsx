@@ -1,11 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-  albumLabel,
-  candidates,
-  newestFirst,
-  coverUrl,
-  playedAgo,
-} from "../utils/recents";
+import { playedAgo } from "../utils/recents";
 import {
   BackIcon,
   Equalizer,
@@ -18,198 +12,20 @@ import { NowPlayingBar } from "../components/NowPlayingBar";
 import { ArtistPage } from "./ArtistPage";
 import { LibraryPage } from "./LibraryPage";
 import { TracklistPage } from "./TracklistPage";
-import { credits, isArtistUri } from "../utils/tracklist";
 import { ArtistLinks } from "../components/ArtistLinks";
 import { usePlayer } from "../context/player";
-import {
-  forgetCachedNotOpenedSince,
-  libraryKey,
-  readCached,
-  writeCached,
-} from "../utils/cache";
+import { forgetCachedNotOpenedSince } from "../utils/cache";
 import { KEEP_UNOPENED_FOR_MS } from "../utils/freshness";
 import { freshLibrary } from "../utils/loadLibrary";
-import { getJson, spotifyFetch } from "../utils/spotify";
+import * as provider from "../provider";
 import { useFocusedLoad } from "../hooks/useFocusedLoad";
-import type { ApiArtist, Play, SpotifyImage } from "../types/spotify";
-import type { Candidate } from "../types/recents";
-import type { LibraryItem } from "../types/library";
+import type { Recent } from "../types/recents";
 import type { Listener } from "../types/session";
-import type { Credit } from "../types/tracklist";
 
 const RECENT_COUNT = 5;
 
 type View = "home" | "library";
 type Place = { view: View; uri?: string };
-
-type Recent = {
-  uri: string;
-  name: string;
-  label: string;
-  artists: Credit[];
-  imageUrl: string | null;
-  likedSongs: boolean;
-  artist: boolean;
-  playedAt: string;
-};
-
-type Playlist = {
-  name: string;
-  images: SpotifyImage[] | null;
-  collaborative: boolean;
-  owner: { id: string; display_name: string | null };
-};
-
-const playlistsSeenThisSession = new Map<string, Promise<Playlist | null>>();
-
-async function fetchPlaylist(id: string): Promise<Playlist | null> {
-  const res = await spotifyFetch(
-    `/playlists/${id}?fields=name,images,collaborative,owner(id,display_name)`,
-  );
-  if (res.status === 403 || res.status === 404) return null;
-  if (!res.ok) throw new Error(`playlist ${res.status}`);
-  return res.json();
-}
-
-async function rememberedOrFetchedPlaylist(id: string) {
-  const remembered = await readCached<Playlist | null>(`lookup:${id}`);
-  if (remembered) return remembered.value;
-  const playlist = await fetchPlaylist(id);
-  void writeCached(`lookup:${id}`, playlist);
-  return playlist;
-}
-
-function lookUpPlaylist(id: string) {
-  let lookup = playlistsSeenThisSession.get(id);
-  if (!lookup) {
-    lookup = rememberedOrFetchedPlaylist(id);
-    lookup.catch(() => playlistsSeenThisSession.delete(id));
-    playlistsSeenThisSession.set(id, lookup);
-  }
-  return lookup;
-}
-
-async function resolve(
-  candidate: Candidate,
-  listener: Listener,
-  library: LibraryItem[],
-): Promise<Recent | null> {
-  const base = {
-    uri: candidate.uri,
-    playedAt: candidate.playedAt,
-    likedSongs: false,
-    artist: false,
-    artists: [],
-  };
-  switch (candidate.kind) {
-    case "album": {
-      const { album } = candidate;
-      return {
-        ...base,
-        name: album.name,
-        label: albumLabel(album.album_type),
-        artists: credits(album.artists),
-        imageUrl: coverUrl(album.images),
-      };
-    }
-    case "artist": {
-      const artist = await getJson<ApiArtist>(
-        `/artists/${candidate.uri.split(":").pop()}`,
-      ).catch(() => null);
-      if (!artist) return null;
-      return {
-        ...base,
-        name: artist.name,
-        label: "Artist",
-        imageUrl: coverUrl(artist.images),
-        artist: true,
-      };
-    }
-    case "likedSongs":
-      return {
-        ...base,
-        name: "Liked Songs",
-        label: `Playlist · ${listener.displayName}`,
-        imageUrl: null,
-        likedSongs: true,
-      };
-    case "playlist": {
-      const inLibrary = library.find((item) => item.uri === candidate.uri);
-      if (inLibrary)
-        return {
-          ...base,
-          name: inLibrary.name,
-          label: `${inLibrary.typeLabel} · ${inLibrary.by}`,
-          imageUrl: inLibrary.imageUrl,
-        };
-      const playlist = await lookUpPlaylist(candidate.uri.split(":").pop()!);
-      if (
-        !playlist ||
-        (playlist.owner.id !== listener.id && !playlist.collaborative)
-      )
-        return null;
-      return {
-        ...base,
-        name: playlist.name,
-        label: `Playlist · ${playlist.owner.display_name ?? "Spotify"}`,
-        imageUrl: coverUrl(playlist.images ?? []),
-      };
-    }
-  }
-}
-
-const STARTED_KEY = "oscilla.started";
-const STARTED_LIMIT = 20;
-
-function loadStarted(): Play[] {
-  try {
-    return JSON.parse(localStorage.getItem(STARTED_KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-}
-
-async function rememberCurrentPlay(): Promise<Play[]> {
-  const started = loadStarted();
-  const res = await spotifyFetch("/me/player/currently-playing");
-  if (res.status !== 200) return started;
-  const { context, item, timestamp } = await res.json();
-  if (!context || !item?.album) return started;
-  const { uri, name, album_type, images, artists } = item.album;
-  const current: Play = {
-    context: { type: context.type, uri: context.uri },
-    track: { album: { uri, name, album_type, images, artists } },
-    played_at: new Date(timestamp).toISOString(),
-  };
-  const updated = [
-    current,
-    ...started.filter((p) => p.context?.uri !== context.uri),
-  ].slice(0, STARTED_LIMIT);
-  try {
-    localStorage.setItem(STARTED_KEY, JSON.stringify(updated));
-  } catch {}
-  return updated;
-}
-
-async function loadRecents(listener: Listener): Promise<Recent[]> {
-  const res = await spotifyFetch("/me/player/recently-played?limit=50");
-  if (!res.ok) throw new Error(`recently-played ${res.status}`);
-  const { items }: { items: Play[] } = await res.json();
-  const queue = candidates(
-    newestFirst([...(await rememberCurrentPlay()), ...items]),
-  );
-  const library =
-    (await readCached<LibraryItem[]>(libraryKey(listener.id)))?.value ?? [];
-  const recents: Recent[] = [];
-  while (queue.length && recents.length < RECENT_COUNT) {
-    const batch = queue.splice(0, RECENT_COUNT - recents.length);
-    const resolved = await Promise.all(
-      batch.map((c) => resolve(c, listener, library)),
-    );
-    recents.push(...resolved.filter((r) => r !== null));
-  }
-  return recents;
-}
 
 function greeting(hour: number) {
   if (hour >= 5 && hour < 12) return "Good morning";
@@ -251,7 +67,7 @@ function RecentList({
       <div className="notice">
         <p>Nothing played yet</p>
         <p className="notice-detail">
-          Play a playlist or album in Spotify and it shows up here.
+          Play a playlist or album in {provider.name} and it shows up here.
         </p>
       </div>
     );
@@ -344,7 +160,7 @@ export function Home({
 }) {
   const player = usePlayer();
   const { state, retry } = useFocusedLoad(
-    () => loadRecents(listener),
+    () => provider.recents(listener, RECENT_COUNT),
     `${listener.id}|${player.nowPlaying?.contextUri}`,
   );
   const [view, setView] = useState<View>("home");
@@ -444,7 +260,7 @@ export function Home({
       </header>
       <div className="home-scroll" ref={scroller}>
         {openUri &&
-          (isArtistUri(openUri) ? (
+          (provider.isArtist(openUri) ? (
             <ArtistPage
               key={openUri}
               uri={openUri}

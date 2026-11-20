@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import {
   LONGEST_THROTTLE_WAITED_OUT_MS,
   throttlePauseMs,
-} from "./freshness.ts";
+} from "../../utils/freshness.ts";
 
 export const API_ROOT = "https://api.spotify.com/v1";
 

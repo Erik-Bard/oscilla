@@ -14,10 +14,10 @@ import {
   RefreshIcon,
 } from "../components/icons";
 import { ArtistLinks } from "../components/ArtistLinks";
+import * as provider from "../provider";
 import { usePlayer } from "../context/player";
 import { useCoverTint, useHeroTitle } from "../hooks/hero";
 import {
-  isUnavailable,
   loadMore,
   openTracklist,
   refreshTracklist,
@@ -72,7 +72,10 @@ export function TracklistPage({
     })
       .catch((error: unknown) => {
         if (!cancelled)
-          setState({ status: "error", unavailable: isUnavailable(error) });
+          setState({
+            status: "error",
+            unavailable: provider.isUnavailable(error),
+          });
       })
       .finally(() => {
         if (!cancelled) setChecking(false);
@@ -116,7 +119,7 @@ export function TracklistPage({
         <div className="notice" role="alert">
           <p className="notice-error">
             {state.unavailable
-              ? "Oscilla can't open this one. Spotify doesn't share it with third-party apps."
+              ? `Oscilla can't open this one. ${provider.name} doesn't share it with third-party apps.`
               : "Couldn't load this page."}
           </p>
           {!state.unavailable && (
@@ -236,8 +239,8 @@ export function TracklistPage({
         </div>
         {list.tracksHidden ? (
           <p className="notice">
-            Spotify only shares the songs of playlists you own or collaborate
-            on. You can still play this one.
+            {provider.name} only shares the songs of playlists you own or
+            collaborate on. You can still play this one.
           </p>
         ) : (
           <div

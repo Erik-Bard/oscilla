@@ -1,11 +1,12 @@
-import type { Play } from "./spotify.ts";
+import type { Credit } from "./tracklist.ts";
 
-type Played = { uri: string; playedAt: string };
-
-export type Candidate = Played &
-  (
-    | { kind: "album"; album: Play["track"]["album"] }
-    | { kind: "playlist" }
-    | { kind: "artist" }
-    | { kind: "likedSongs" }
-  );
+export type Recent = {
+  uri: string;
+  name: string;
+  label: string;
+  artists: Credit[];
+  imageUrl: string | null;
+  likedSongs: boolean;
+  artist: boolean;
+  playedAt: string;
+};

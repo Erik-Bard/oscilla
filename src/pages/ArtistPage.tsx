@@ -16,16 +16,9 @@ import {
   pageSizeFor,
   requestsFor,
 } from "../utils/discography";
-import { isUnavailable } from "../utils/loadTracklist";
-import { albumLabel, coverUrl } from "../utils/recents";
-import { getJson } from "../utils/spotify";
-import { formatDuration, popularTracks } from "../utils/tracklist";
-import type {
-  ApiArtist,
-  ApiArtistAlbum,
-  ApiPage,
-  ApiTrack,
-} from "../types/spotify";
+import * as provider from "../provider";
+import { formatDuration } from "../utils/tracklist";
+import type { Album, Artist } from "../types/artist";
 import type { Track } from "../types/tracklist";
 
 const TILE = { minWidth: 168, textHeight: 52, gap: 8 };
@@ -33,27 +26,8 @@ const DISCOGRAPHY_HEADING_AND_PAGER_HEIGHT = 136;
 const RESIZE_SETTLE_MS = 150;
 const POPULAR_COUNT = 10;
 const POPULAR_SHOWN_FIRST = 5;
-const POPULAR_SEARCH_OFFSETS = [0, 10];
-
-type Artist = { name: string; imageUrl: string | null };
-
-type Album = {
-  uri: string;
-  name: string;
-  label: string;
-  imageUrl: string | null;
-};
 
 type Shelf = { page: number; pageSize: number; total: number; albums: Album[] };
-
-function toAlbum(album: ApiArtistAlbum): Album {
-  return {
-    uri: album.uri,
-    name: album.name,
-    label: `${album.release_date.slice(0, 4)} · ${albumLabel(album.album_type)}`,
-    imageUrl: coverUrl(album.images),
-  };
-}
 
 function usePageSize(grid: RefObject<HTMLElement | null>) {
   const [pageSize, setPageSize] = useState<number | null>(null);
@@ -202,7 +176,6 @@ export function ArtistPage({
   onOpen: (uri: string) => void;
   onHeroTitleHidden: (name: string | null) => void;
 }) {
-  const id = uri.split(":").pop();
   const [artist, setArtist] = useState<Artist | null>(null);
   const [failure, setFailure] = useState<"unavailable" | "error" | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -221,42 +194,27 @@ export function ArtistPage({
 
   useEffect(() => {
     let cancelled = false;
-    getJson<ApiArtist>(`/artists/${id}`).then(
+    provider.artist(uri).then(
       (found) => {
-        if (!cancelled)
-          setArtist({ name: found.name, imageUrl: coverUrl(found.images) });
+        if (!cancelled) setArtist(found);
       },
       (error: unknown) => {
         if (!cancelled)
-          setFailure(isUnavailable(error) ? "unavailable" : "error");
+          setFailure(provider.isUnavailable(error) ? "unavailable" : "error");
       },
     );
     return () => {
       cancelled = true;
     };
-  }, [id, attempt]);
+  }, [uri, attempt]);
 
   const artistName = artist?.name;
   useEffect(() => {
     if (!artistName) return;
     let cancelled = false;
-    const query = encodeURIComponent(`artist:"${artistName}"`);
-    Promise.all(
-      POPULAR_SEARCH_OFFSETS.map((offset) =>
-        getJson<{ tracks: ApiPage<ApiTrack> }>(
-          `/search?q=${query}&type=track&limit=10&offset=${offset}&market=from_token`,
-        ),
-      ),
-    ).then(
-      (results) => {
-        if (!cancelled)
-          setPopular(
-            popularTracks(
-              results.map((r) => r.tracks),
-              uri,
-              POPULAR_COUNT,
-            ),
-          );
+    provider.popular(uri, artistName, POPULAR_COUNT).then(
+      (tracks) => {
+        if (!cancelled) setPopular(tracks);
       },
       () => {},
     );
@@ -272,9 +230,7 @@ export function ArtistPage({
       requestsFor(page, pageSize)
         .filter(({ offset }) => offset < knownTotal.current)
         .map(({ offset, limit }) =>
-          getJson<ApiPage<ApiArtistAlbum>>(
-            `/artists/${id}/albums?include_groups=album,single&market=from_token&offset=${offset}&limit=${limit}`,
-          ),
+          provider.discographyPage(uri, offset, limit),
         ),
     ).then(
       (pages) => {
@@ -285,7 +241,7 @@ export function ArtistPage({
           page,
           pageSize,
           total: pages[0].total,
-          albums: pages.flatMap((p) => p.items).map(toAlbum),
+          albums: pages.flatMap((p) => p.albums),
         });
       },
       () => {
@@ -295,7 +251,7 @@ export function ArtistPage({
     return () => {
       cancelled = true;
     };
-  }, [id, page, pageSize, attempt]);
+  }, [uri, page, pageSize, attempt]);
 
   if (failure)
     return (

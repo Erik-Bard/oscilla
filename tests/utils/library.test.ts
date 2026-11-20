@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { libraryItems, matches } from "../../src/utils/library.ts";
+import { matches } from "../../src/utils/library.ts";
+import { libraryItems } from "../../src/providers/spotify/mapping.ts";
 
 const listener = { id: "erik", displayName: "Erik Bard" };
 const playlist = (uri: string, ownerId: string, collaborative = false) => ({

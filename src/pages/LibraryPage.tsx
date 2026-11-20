@@ -8,7 +8,7 @@ import {
   RefreshIcon,
   SearchIcon,
 } from "../components/icons";
-import { likedSongsUri, matches } from "../utils/library";
+import { matches } from "../utils/library";
 import { usePlayer } from "../context/player";
 import { libraryKey, readCached } from "../utils/cache";
 import { freshLibrary } from "../utils/loadLibrary";
@@ -18,7 +18,7 @@ import {
   refreshTracklist,
   rememberTracklist,
 } from "../utils/loadTracklist";
-import { spotifyFetch } from "../utils/spotify";
+import * as provider from "../provider";
 import { creditNames, formatDuration } from "../utils/tracklist";
 import type { LibraryItem } from "../types/library";
 import type { Tracklist } from "../types/tracklist";
@@ -162,7 +162,7 @@ function LikedSongs({
   refreshRequests: number;
   onRefreshed: () => void;
 }) {
-  const uri = likedSongsUri(listener);
+  const uri = provider.likedSongsUri(listener);
   const [list, setList] = useState<Tracklist | null>(null);
   const [failed, setFailed] = useState(false);
   const [nearEnd, setNearEnd] = useState(false);
@@ -272,18 +272,11 @@ function NewPlaylist({ onCreated }: { onCreated: (uri: string) => void }) {
     setBusy(true);
     setError(null);
     try {
-      const res = await spotifyFetch("/me/playlists", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, public: false }),
-      });
-      if (res.status === 403)
-        return setError("Spotify doesn't let Oscilla create playlists yet.");
-      if (!res.ok) return setError("Couldn't create the playlist. Try again.");
-      const { uri }: { uri: string } = await res.json();
+      const created = await provider.createPlaylist(name);
+      if ("error" in created) return setError(created.error);
       form.reset();
       form.hidePopover();
-      onCreated(uri);
+      onCreated(created.uri);
     } catch {
       setError("Couldn't create the playlist. Try again.");
     } finally {

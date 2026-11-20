@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
+import { playedAgo } from "../../src/utils/recents.ts";
 import {
   candidates,
   coverUrl,
   newestFirst,
-  playedAgo,
-} from "../../src/utils/recents.ts";
-import type { Play } from "../../src/types/spotify.ts";
+} from "../../src/providers/spotify/mapping.ts";
+import type { Play } from "../../src/providers/spotify/types.ts";
 
 function play(
   playedAt: string,

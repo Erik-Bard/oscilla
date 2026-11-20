@@ -1,5 +1,5 @@
 import { Fragment } from "react";
-import { isArtistUri } from "../utils/tracklist";
+import * as provider from "../provider";
 import type { Credit } from "../types/tracklist";
 
 export function ArtistLinks({
@@ -12,7 +12,7 @@ export function ArtistLinks({
   return artists.map(({ name, uri }, index) => (
     <Fragment key={`${index}:${name}`}>
       {index > 0 && ", "}
-      {isArtistUri(uri) ? (
+      {provider.isArtist(uri) ? (
         <button
           className="artist-link"
           onClick={(e) => {
