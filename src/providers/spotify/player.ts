@@ -64,6 +64,7 @@ declare global {
 }
 
 const PLAYBACK_FAILED = "Couldn't start playback. Try again.";
+const PREMIUM_REQUIRED = "Oscilla requires Spotify Premium.";
 
 let sdk: Promise<void> | undefined;
 
@@ -139,7 +140,7 @@ export function connectPlayback(volume: number, on: PlaybackEvents) {
       const fail = () => on.error(PLAYBACK_FAILED);
       created.addListener("initialization_error", fail);
       created.addListener("authentication_error", fail);
-      created.addListener("account_error", fail);
+      created.addListener("account_error", () => on.error(PREMIUM_REQUIRED));
       created.addListener("playback_error", fail);
       void created.connect();
       player = created;

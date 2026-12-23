@@ -156,7 +156,7 @@ async fn start_session(
         .json()
         .await
         .map_err(|e| e.to_string())?;
-    if me.product.as_deref() != Some("premium") {
+    if is_reported_without_premium(me.product.as_deref()) {
         *auth.tokens.lock().await = None;
         forget_refresh_token()?;
         return Err("Oscilla requires Spotify Premium.".into());
@@ -170,6 +170,10 @@ async fn start_session(
         image_url: me.images.into_iter().next().map(|i| i.url),
         id: me.id,
     })
+}
+
+fn is_reported_without_premium(product: Option<&str>) -> bool {
+    product.is_some_and(|product| product != "premium")
 }
 
 async fn sign_in_flow(app: AppHandle) -> Result<Tokens, String> {
@@ -378,6 +382,14 @@ mod tests {
             challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),
             "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
         );
+    }
+
+    #[test]
+    fn rejects_only_accounts_reported_without_premium() {
+        assert!(is_reported_without_premium(Some("free")));
+        assert!(is_reported_without_premium(Some("open")));
+        assert!(!is_reported_without_premium(Some("premium")));
+        assert!(!is_reported_without_premium(None));
     }
 
     #[test]
