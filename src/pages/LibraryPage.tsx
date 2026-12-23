@@ -19,6 +19,7 @@ import {
   rememberTracklist,
 } from "../utils/loadTracklist";
 import * as provider from "../provider";
+import { findShortcutLabel, isFindShortcut } from "../utils/platform";
 import { creditNames, formatDuration } from "../utils/tracklist";
 import type { LibraryItem } from "../types/library";
 import type { Tracklist } from "../types/tracklist";
@@ -380,7 +381,7 @@ export function LibraryPage({
   useEffect(() => {
     if (hidden) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.ctrlKey && event.key.toLowerCase() === "f") {
+      if (isFindShortcut(event)) {
         event.preventDefault();
         search.current?.focus();
       }
@@ -438,7 +439,7 @@ export function LibraryPage({
           placeholder="Search your Library"
           aria-label="Search your Library"
         />
-        <kbd>Ctrl F</kbd>
+        <kbd>{findShortcutLabel}</kbd>
       </label>
       <div className="chips" role="group" aria-label="Show">
         {FILTERS.map(([value, label]) => (

@@ -1,6 +1,6 @@
 # Oscilla
 
-An opinionated Windows desktop music player: browse your library and play music from the Provider you sign in with.
+An opinionated desktop music player. Browse your library and play music from the Provider you sign in with.
 
 ## Language
 
@@ -65,7 +65,7 @@ The Listener's single, app-wide choice to play music in random order, applied to
 _Avoid_: Shuffle mode, per-playlist shuffle
 
 **Media keys**:
-The keyboard's Play/Pause, Next, Previous and Stop keys. They control Now Playing even when Oscilla is in the background or minimized, and do the same as the matching buttons; Stop pauses. They do nothing in Oscilla while nothing is Now Playing, and when another app played media more recently, Windows sends them there instead. Volume and mute keys stay with Windows.
+The keyboard's Play/Pause, Next, Previous and Stop keys. They control Now Playing even when Oscilla is in the background or minimized, and do the same as the matching buttons; Stop pauses. They do nothing in Oscilla while nothing is Now Playing, and when another app played media more recently, the operating system sends them there instead. Volume and mute keys stay with the operating system.
 _Avoid_: Hotkeys, global shortcuts, special keys
 
 **Up Next**:

@@ -4,9 +4,9 @@
 
 <br>
 
-**A very opinionated music player for Windows.**
+**A very opinionated music player for Windows and macOS.**
 
-![Windows](https://img.shields.io/badge/platform-Windows-4338ca?style=flat-square&labelColor=0f0f23)
+![Windows and macOS](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-4338ca?style=flat-square&labelColor=0f0f23)
 ![Tauri 2](https://img.shields.io/badge/Tauri-2-7c83ff?style=flat-square&logo=tauri&logoColor=a5abff&labelColor=0f0f23)
 ![React 19](https://img.shields.io/badge/React-19-7c83ff?style=flat-square&logo=react&logoColor=a5abff&labelColor=0f0f23)
 
@@ -27,8 +27,8 @@ music, in one dark, focused window.
   only appear on.
 - **One Shuffle to rule them all.** A single app-wide choice that's remembered between
   launches.
-- **Keyboard first.** <kbd>Space</kbd> plays and pauses, <kbd>Ctrl</kbd>+<kbd>F</kbd> searches
-  the Library, arrow keys and <kbd>Enter</kbd> move through a Tracklist.
+- **Keyboard first.** <kbd>Space</kbd> plays and pauses, <kbd>Ctrl</kbd>+<kbd>F</kbd>
+  (<kbd>⌘</kbd>+<kbd>F</kbd> on macOS) searches the Library, arrow keys and <kbd>Enter</kbd> move through a Tracklist.
 - **Built to feel alive.** Drifting oscilloscope traces, a live equalizer on whatever's playing,
   and soft motion throughout, all of which calms down when you ask for reduced motion.
 
@@ -44,8 +44,15 @@ first one, and others such as YouTube may follow.
 
 ## Platform support
 
-Oscilla currently supports **Windows only**: in-app Spotify playback relies on the Widevine DRM
-available in WebView2, which the macOS and Linux webviews lack.
+In-app Spotify playback relies on the DRM built into each system's webview.
+
+| Platform    | Status           | Webview and DRM         |
+| ----------- | ---------------- | ----------------------- |
+| **Windows** | ✅ Supported     | WebView2 with Widevine  |
+| **macOS**   | ✅ Supported     | WKWebView with FairPlay |
+| Linux       | ❌ Not supported |                         |
+
+macOS support has been tested and verified on macOS 27.2.1 (Apple silicon)
 
 ## Develop
 
@@ -85,14 +92,16 @@ node scripts/build.js <SPOTIFY_CLIENT_ID>
 
 The build targets the machine it runs on and writes to `src-tauri/target/release/`:
 
-| File                                          | What it is         |
-| --------------------------------------------- | ------------------ |
-| `oscilla.exe`                                 | The standalone app |
-| `bundle/nsis/oscilla_<version>_x64-setup.exe` | The installer      |
-| `bundle/msi/oscilla_<version>_x64_en-US.msi`  | The MSI installer  |
+| Platform | File                                          | What it is         |
+| -------- | --------------------------------------------- | ------------------ |
+| Windows  | `oscilla.exe`                                 | The standalone app |
+| Windows  | `bundle/nsis/oscilla_<version>_x64-setup.exe` | The installer      |
+| Windows  | `bundle/msi/oscilla_<version>_x64_en-US.msi`  | The MSI installer  |
+| macOS    | `bundle/macos/oscilla.app`                    | The standalone app |
+| macOS    | `bundle/dmg/oscilla_<version>_aarch64.dmg`    | The disk image     |
 
-Anything after the Client ID is forwarded to `tauri build`. To build only `oscilla.exe`
-and skip the installers:
+Anything after the Client ID is forwarded to `tauri build`. To build only the
+executable and skip the bundles:
 
 ```sh
 node scripts/build.js <SPOTIFY_CLIENT_ID> --no-bundle
